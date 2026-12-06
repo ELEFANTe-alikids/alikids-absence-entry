@@ -75,7 +75,10 @@
       const url=formLink(cfg,[...selected],altReady?alt:'');receipt.days=[...selected].sort();receipt.alt=alt;save();
       $('form').src=url;$('direct-form').href=url.replace('embedded=true&','');
       $('calendar-panel').hidden=true;$('form-panel').hidden=false;$('notification-panel').hidden=false;
-      $('chosen').textContent=receipt.days.join('、')+(alt&&altReady?'（振替希望日：'+alt+'）':'');$('form-title').focus();
+      $('chosen').textContent=receipt.days.join('、')+(alt&&altReady?'（振替希望日：'+alt+'）':'');
+      // 日付を選んだ画面は下までスクロールしているため、フォームの先頭（名前の欄）から見えるように一番上へ戻す
+      root.scrollTo(0,0);$('form-title').focus({preventScroll:true});
+      $('form').addEventListener('load',()=>{root.scrollTo(0,0);},{once:true});
       notifier=root.AbsenceNotifier.createNotifier(root.liff,state=>{
         $('notify').disabled=!state.enabled;$('notify').textContent=state.label;$('status').textContent=state.message;
       },cfg.liffId,{get:()=>receipt.state,set:state=>{receipt.state=state;save();}});
