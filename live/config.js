@@ -3,5 +3,5 @@ window.ABSENCE_CONFIG = Object.freeze({
   formUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSeRqU223LcRsJbtIUicae9rd_qXAMuBR0NvQHBnP4Y6SoTeCw/viewform',
   testOnly: false,
   calendar: true,
-  daysEntry: 'entry.1307074327' // 2026-12-06 10:39 prepareCalendarLive の実行結果（本番フォーム、daysItemId 354050970、publishedUrl一致）で確認。
+  daysEntry: 'entry.1307074327', alternateEntry: 'entry.169783051', // 2026-12-06 10:39 prepareCalendarLive の実行結果（本番フォーム、daysItemId 354050970、publishedUrl一致）で確認。
 });
