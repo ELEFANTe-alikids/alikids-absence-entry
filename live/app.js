@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
   const NOTICE = '欠席フォームを送信しました。';
-  function createNotifier(sdk, render, liffId) {
+  function createNotifier(sdk, render, liffId, receiptStore) {
     let phase = 'initializing';
     const show = (message, enabled, label) => render({phase, message, enabled, label: label || 'LINEに戻る'});
     async function init() {
@@ -19,6 +19,9 @@
           show('LINEへの送信が許可されていません。alikidsのトークから開き直し、メッセージ送信を許可してください。', false);
           return;
         }
+        const prior = receiptStore?.get();
+        if (prior === 'sent') { phase='sent'; show('この連絡のLINE通知は送信済みです。',true); return; }
+        if (prior === 'pending') { phase='uncertain'; show('LINE通知の結果を確認できません。重複を避けるため再送せず、alikidsのトークをご確認ください。',false); return; }
         phase = 'ready';
         show('フォーム送信後に押すと、LINE側の送信ボタンを押す必要はありません。', true);
       } catch (_) {
@@ -32,14 +35,22 @@
       phase = 'sending';
       show('LINEへ通知を送っています…', false, '送信中…');
       try {
+        // 通知済み・処理中を再読込後も保持する。保存不能時は送信しない。
+        if (receiptStore) receiptStore.set('pending');
         // フォーム完了を推測しない。本人が押した時だけ、固定文を1回送る。
         await sdk.sendMessages([{type:'text', text:NOTICE}]);
       } catch (_) {
+        if (receiptStore) {
+          phase='uncertain';
+          show('LINE通知の結果を確認できません。重複を避けるため再送せず、alikidsのトークをご確認ください。フォームの再送信は不要です。',false);
+          return;
+        }
         phase = 'failed';
         show('通知の送信完了を確認できませんでした。トークに通知が届いていないことを確認してから、再試行してください。フォームの再送信は不要です。', true, '通知を再試行');
         return;
       }
       phase = 'sent';
+      try { if(receiptStore) receiptStore.set('sent'); } catch (_) { /* pendingを残し、再送を防ぐ */ }
       show('LINEへ通知を送信しました。', true, 'LINEに戻る');
       close();
     }
@@ -50,7 +61,8 @@
     return {init, send, getPhase: () => phase};
   }
   if (typeof module !== 'undefined' && module.exports) module.exports={createNotifier, NOTICE};
-  if (root && root.document) {
+  if (root) root.AbsenceNotifier={createNotifier,NOTICE};
+  if (root && root.document && !root.ABSENCE_CONFIG?.calendar) {
     const d=root.document, cfg=root.ABSENCE_CONFIG || {}, b=d.getElementById('notify');
     // 接続先はビルド時の固定値のみ。URLパラメータや外部メッセージを使わない。
     const formUrl=cfg.formUrl;
