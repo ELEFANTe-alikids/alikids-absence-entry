@@ -78,7 +78,11 @@
       $('chosen').textContent=receipt.days.join('、')+(alt&&altReady?'（振替希望日：'+alt+'）':'');
       // 日付を選んだ画面は下までスクロールしているため、フォームの先頭（名前の欄）から見えるように一番上へ戻す
       root.scrollTo(0,0);$('form-title').focus({preventScroll:true});
-      $('form').addEventListener('load',()=>{root.scrollTo(0,0);},{once:true});
+      // スマホではフォームの読込み後に画面が下へずれることがあるため、利用者が触るまで数回先頭へ戻す
+      let touched=false;const stop=()=>{touched=true;};
+      root.addEventListener('touchstart',stop,{once:true,passive:true});root.addEventListener('wheel',stop,{once:true,passive:true});
+      const top=()=>{if(!touched)root.scrollTo(0,0);};
+      $('form').addEventListener('load',()=>{top();[300,800,1500,2500].forEach(ms=>root.setTimeout(top,ms));},{once:true});
       notifier=root.AbsenceNotifier.createNotifier(root.liff,state=>{
         $('notify').disabled=!state.enabled;$('notify').textContent=state.label;$('status').textContent=state.message;
       },cfg.liffId,{get:()=>receipt.state,set:state=>{receipt.state=state;save();}});
