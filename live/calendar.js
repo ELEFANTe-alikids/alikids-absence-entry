@@ -7,8 +7,12 @@
     const unique=[...new Set(days)].sort();
     if(!unique.length||unique.length>MAX||unique.some(d=>!valid(d)))throw Error('欠席日を1日以上、120日以内で選択してください。');
     let url=config.formUrl+'?embedded=true&'+config.daysEntry+'='+encodeURIComponent(unique.join('\n'));
-    // 振替希望日（任意・1日）。欄番号が未設定の間は渡さない（従来どおりフォームで入力）。
-    if(alt){if(!valid(alt))throw Error('振替希望日を選び直してください。');if(/^entry\.\d+$/.test(config.alternateEntry||''))url+='&'+config.alternateEntry+'='+alt;}
+    // 振替希望日（任意・複数日、または「希望しない」）。欄番号が未設定の間は渡さない（従来どおりフォームで入力）。
+    if(alt&&/^entry\.\d+$/.test(config.alternateEntry||'')){
+      let v;if(alt==='none')v='希望しない';
+      else{const a=[...new Set(alt)].sort();if(!a.length||a.length>MAX||a.some(x=>!valid(x)))throw Error('振替希望日を選び直してください。');v=a.join('\n');}
+      url+='&'+config.alternateEntry+'='+encodeURIComponent(v);
+    }
     return url;
   }
   function monthDays(year,month){
@@ -19,7 +23,7 @@
   if(!root?.document)return;
   const d=root.document,$=id=>d.getElementById(id),cfg=root.ABSENCE_CONFIG||{};
   const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-  let year=Number(today.slice(0,4)),month=Number(today.slice(5,7))-1,selected=new Set(),notifier,altMode=false,alt='';
+  let year=Number(today.slice(0,4)),month=Number(today.slice(5,7))-1,selected=new Set(),notifier,step='absence',altSet=new Set();
   const altReady=/^entry\.\d+$/.test(cfg.alternateEntry||'');
   const storageKey='absence-calendar-v1:'+cfg.formUrl;
   let receipt;
@@ -27,7 +31,7 @@
     const storage=root.sessionStorage;
     const old=JSON.parse(storage.getItem(storageKey)||'null');
     receipt=old||{id:root.crypto.randomUUID(),state:'',days:[]};
-    selected=new Set((receipt.days||[]).filter(valid));alt=valid(receipt.alt||'')?receipt.alt:'';
+    selected=new Set((receipt.days||[]).filter(valid));altSet=new Set((Array.isArray(receipt.alt)?receipt.alt:[]).filter(valid));
     storage.setItem(storageKey,JSON.stringify(receipt));
   }catch(_){$('calendar-error').textContent='このブラウザでは通知の重複防止を保存できません。alikidsのトークから開き直してください。';$('next').disabled=true;return;}
   function save(){root.sessionStorage.setItem(storageKey,JSON.stringify(receipt));}
@@ -45,37 +49,46 @@
     for(let i=0;i<data.offset;i++){const s=d.createElement('span');s.setAttribute('aria-hidden','true');grid.append(s);}
     for(const day of data.days){
       const b=d.createElement('button');b.type='button';b.textContent=Number(day.slice(8));b.dataset.day=day;
-      b.setAttribute('aria-label',day+(day===alt?'（振替希望日）':''));b.setAttribute('aria-pressed',String(altMode?day===alt:selected.has(day)));
-      if(day===alt)b.classList.add('alt');if(selected.has(day))b.classList.add('off');
+      const inAlt=step==='alt',set=inAlt?altSet:selected;
+      b.setAttribute('aria-label',day+(altSet.has(day)?'（振替希望日）':''));b.setAttribute('aria-pressed',String(set.has(day)));
+      if(altSet.has(day))b.classList.add('alt');if(inAlt&&selected.has(day))b.classList.add('off');
       if(day===today)b.setAttribute('aria-current','date');
       b.addEventListener('click',()=>{
-        if(altMode){alt=alt===day?'':day;}
-        else if(selected.has(day))selected.delete(day);else if(selected.size<MAX)selected.add(day);else{$('calendar-error').textContent='1回に選べる日数は120日までです。';return;}
+        if(set.has(day))set.delete(day);else if(set.size<MAX)set.add(day);else{$('calendar-error').textContent='1回に選べる日数は120日までです。';return;}
         $('calendar-error').textContent='';render();grid.querySelector('[data-day="'+day+'"]').focus();
       });grid.append(b);
     }
-    $('selection').textContent=selected.size?[...selected].sort().join('、'):'まだ選択されていません。';
-    $('count').textContent=selected.size+'日を選択';$('next').disabled=!selected.size;
-    if($('alt-selection'))$('alt-selection').textContent=alt?'振替希望日：'+alt:'振替希望日：なし（任意）';
-    if($('mode-absence')){$('mode-absence').setAttribute('aria-pressed',String(!altMode));$('mode-alt').setAttribute('aria-pressed',String(altMode));}
-  }
-  if(altReady&&$('mode-absence')){
-    $('alt-tools').hidden=false;
-    $('mode-absence').addEventListener('click',()=>{altMode=false;render();});
-    $('mode-alt').addEventListener('click',()=>{altMode=true;render();});
+    const inAlt=step==='alt',set=inAlt?altSet:selected;
+    $('calendar-title').textContent=inAlt?'振替を希望する日を選んでください（いくつでも）':'お休みの日を選んでください';
+    $('selection').textContent=set.size?[...set].sort().join('、'):'まだ選択されていません。';
+    $('count').textContent=(inAlt?'振替希望日：':'')+set.size+'日を選択';
+    $('next').hidden=inAlt;$('next').disabled=!selected.size;$('next').textContent=altReady?'次へ（振替希望日を選ぶ）':'この日程で理由を入力';
+    if($('alt-actions')){$('alt-actions').hidden=!inAlt;$('alt-next').disabled=!altSet.size;}
   }
   for(const [id,delta]of [['prev',-1],['next-month',1]])$(id).addEventListener('click',()=>{
     const next=new Date(Date.UTC(year,month+delta,1));if(next.getUTCFullYear()<100||next.getUTCFullYear()>9999)return;
     year=next.getUTCFullYear();month=next.getUTCMonth();render();
   });
-  $('clear').addEventListener('click',()=>{selected.clear();alt='';render();});
+  $('clear').addEventListener('click',()=>{(step==='alt'?altSet:selected).clear();render();});
+  const blocked=()=>{if(receipt.state){$('calendar-error').textContent='この連絡は通知済み、または送信結果の確認が必要です。新しい連絡は「別の欠席連絡を始める」を選んでください。';return true;}return false;};
   $('next').addEventListener('click',()=>{
+    if(blocked())return;
+    try{formLink(cfg,[...selected]);}catch(error){$('calendar-error').textContent=error.message;return;}
+    if(altReady){step='alt';render();root.scrollTo(0,0);$('calendar-title').focus?.();return;}
+    openForm('');
+  });
+  if($('alt-actions')){
+    $('alt-next').addEventListener('click',()=>{if(!blocked())openForm([...altSet]);});
+    $('alt-none').addEventListener('click',()=>{if(!blocked()){altSet.clear();openForm('none');}});
+    $('alt-back').addEventListener('click',()=>{step='absence';render();root.scrollTo(0,0);});
+  }
+  function openForm(altValue){
     try{
-      if(receipt.state){$('calendar-error').textContent='この連絡は通知済み、または送信結果の確認が必要です。新しい連絡は「別の欠席連絡を始める」を選んでください。';return;}
-      const url=formLink(cfg,[...selected],altReady?alt:'');receipt.days=[...selected].sort();receipt.alt=alt;save();
+      const url=formLink(cfg,[...selected],altReady?altValue:'');receipt.days=[...selected].sort();receipt.alt=altValue==='none'?'none':[...altSet].sort();save();
       $('form').src=url;$('direct-form').href=url.replace('embedded=true&','');
       $('calendar-panel').hidden=true;$('form-panel').hidden=false;$('notification-panel').hidden=false;
-      $('chosen').textContent=receipt.days.join('、')+(alt&&altReady?'（振替希望日：'+alt+'）':'');
+      const altText=!altReady?'':altValue==='none'?'（振替は希望しない）':altSet.size?'（振替希望日：'+[...altSet].sort().join('、')+'）':'';
+      $('chosen').textContent=receipt.days.join('、')+altText;
       // 日付を選んだ画面は下までスクロールしているため、フォームの先頭（名前の欄）から見えるように一番上へ戻す
       root.scrollTo(0,0);$('form-title').focus({preventScroll:true});
       // スマホではフォームの読込み後に画面が下へずれることがあるため、利用者が触るまで数回先頭へ戻す
@@ -88,12 +101,12 @@
       },cfg.liffId,{get:()=>receipt.state,set:state=>{receipt.state=state;save();}});
       void notifier.init();
     }catch(error){$('calendar-error').textContent=error.message;}
-  });
+  }
   $('notify').addEventListener('click',()=>{void notifier?.send();});
   $('edit-days').addEventListener('click',()=>{
     if(receipt.state){$('status').textContent='通知の送信後は日付を変更できません。訂正はalikidsへご連絡ください。';return;}
     if(!root.confirm('入力中の理由などは消えます。フォーム未送信の場合だけ日付選択に戻ってください。戻りますか？'))return;
-    $('form').removeAttribute('src');$('form-panel').hidden=true;$('notification-panel').hidden=true;$('calendar-panel').hidden=false;render();$('month').focus();
+    $('form').removeAttribute('src');$('form-panel').hidden=true;$('notification-panel').hidden=true;$('calendar-panel').hidden=false;step='absence';render();root.scrollTo(0,0);$('month').focus();
   });
   $('another').addEventListener('click',()=>{
     if(!root.confirm('別の欠席連絡を始めますか？同じ連絡の再送信には使わないでください。'))return;
