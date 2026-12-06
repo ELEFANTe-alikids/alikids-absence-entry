@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}</style>
+<title>alikids 欠席連絡のしかた</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Noto+Sans+JP:wght@400;600&display=swap">
+<style>
+/* 保護者がLINEから見る1枚の手順書。上から順に、画面写真と大きな番号で追う縦長レイアウト */
+:root{
+  --bg:#f6f8f6; --card:#ffffff; --ink:#1f2b24; --sub:#56665c; --line:#d8e2db;
+  --green:#077a3b; --green-soft:#e6f2ea; --orange:#e08a00; --orange-soft:#fff2dc;
+  --head:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Noto Sans JP",sans-serif;
+  --body:"Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a16; --card:#1d2520; --ink:#e7efe9; --sub:#a9b8ad; --line:#2f3a33;
+  --green:#3fb96f; --green-soft:#1f3326; --orange:#f0a531; --orange-soft:#3a2c14; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a16; --card:#1d2520; --ink:#e7efe9; --sub:#a9b8ad; --line:#2f3a33;
+  --green:#3fb96f; --green-soft:#1f3326; --orange:#f0a531; --orange-soft:#3a2c14; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.8}
+.wrap{max-width:640px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:22px}
+h1{font-family:var(--head);font-size:1.7rem;line-height:1.4;margin:6px 0 0;text-wrap:balance}
+.lead{color:var(--sub);margin:0}
+.step{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;display:grid;gap:12px}
+.step h2{font-family:var(--head);font-size:1.25rem;margin:0;display:flex;gap:12px;align-items:center;line-height:1.4;text-wrap:balance}
+.no{flex:none;width:2.1em;height:2.1em;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-size:1.05rem}
+.step p{margin:0}
+.shot{display:block;width:100%;max-width:360px;margin:0 auto;border-radius:14px;border:1px solid var(--line)}
+.btnlike{display:inline-block;padding:1px 10px;border-radius:8px;font-weight:600;white-space:nowrap}
+.btn-g{background:var(--green);color:#fff}.btn-w{border:1.5px solid var(--green);color:var(--green);background:var(--card)}
+.btn-o{background:var(--orange);color:#fff}
+.menu{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:330px;margin:0 auto;padding:8px;background:#f3ece2;border-radius:12px}
+.tile{aspect-ratio:1.15/1;border-radius:10px;display:grid;place-items:center;text-align:center;font-size:.8rem;font-weight:600;color:#3d3d3d;line-height:1.3}
+.t1{background:#f8dfe8}.t2{background:#fbecc8}.t3{background:#dceee4}.t4{background:#dde9f6}.t6{background:#efe4d6}
+.t5{background:#1f5f45;color:#fff;outline:4px solid var(--orange);outline-offset:2px;position:relative}
+.t5::after{content:"ここを押す";position:absolute;bottom:-1.9em;left:50%;transform:translateX(-50%);background:var(--orange);color:#fff;font-size:.72rem;padding:1px 8px;border-radius:99px;white-space:nowrap}
+.menu-note{text-align:center;color:var(--sub);font-size:.9rem;margin-top:14px}
+.tip{background:var(--green-soft);border-radius:12px;padding:10px 14px;font-size:.95rem}
+.tip.o{background:var(--orange-soft)}
+.done{background:var(--card);border:2px solid var(--green);border-radius:18px;padding:18px}
+.done h2{font-family:var(--head);margin:0 0 6px;font-size:1.2rem}
+.qa{display:grid;gap:10px}
+.qa details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.qa summary{cursor:pointer;font-weight:600}
+.qa summary:focus-visible{outline:2px solid var(--green);outline-offset:3px;border-radius:4px}
+.small{font-size:.85rem;color:var(--sub)}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>LINEで欠席連絡をするときは</h1>
+    <p class="lead">alikids のトーク画面から、お休みの日を何日でもまとめて連絡できます。かかる時間は1〜2分です。</p>
+  </header>
+
+  <section class="step" aria-labelledby="s1">
+    <h2 id="s1"><span class="no" aria-hidden="true">1</span>トーク画面の下のメニューで「欠席連絡」を押す</h2>
+    <div class="menu" role="img" aria-label="メニューの6つのボタン。右下から2つ目の『欠席連絡』を押します">
+      <div class="tile t1">Instagram</div><div class="tile t2">今月のお休み</div><div class="tile t3">○月のお休み</div>
+      <div class="tile t4">○月のお休み</div><div class="tile t5">欠席連絡</div><div class="tile t6"></div>
+    </div>
+    <p class="menu-note">メニューが出ていないときは、画面の下の「メニュー▼」を押すと出ます。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s2">
+    <h2 id="s2"><span class="no" aria-hidden="true">2</span>お休みの日を押して選ぶ</h2>
+    <p>日付を押すと緑色になります。何日でも選べます。間違えたら、もう一度押すと外れます。来月の日は「›」で月を進めて選びます。</p>
+    <img class="shot" src="img/01-yasumi.png" alt="カレンダーで12月17日と18日が緑色に選ばれた画面。下に2つのボタンがある">
+    <p>選び終わったら、下のボタンを1つ押します。</p>
+    <div class="tip">振替を<b>希望しない</b> → <span class="btnlike btn-w">振替は希望しない → 理由の入力へ</span><br>
+    振替を<b>希望する</b> → <span class="btnlike btn-g">振替を希望する → 振替の日を選ぶ</span></div>
+  </section>
+
+  <section class="step" aria-labelledby="s3">
+    <h2 id="s3"><span class="no" aria-hidden="true">3</span>振替を希望する日を選ぶ（希望する方だけ）</h2>
+    <p>振替を希望する日を押すと、<span class="btnlike btn-o">オレンジ色</span>になります。いくつでも選べます。お休みの日は薄い緑で見えています。</p>
+    <img class="shot" src="img/02-furikae.png" alt="振替を希望する日として12月24日がオレンジ色に選ばれた画面">
+    <p>選んだら <span class="btnlike btn-g">この日程で理由を入力</span> を押します。やっぱり希望しない場合は「振替は今のところ希望しない」を押します。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s4">
+    <h2 id="s4"><span class="no" aria-hidden="true">4</span>お名前と理由を書いて「送信」</h2>
+    <p>選んだ日は、フォームに<b>自動で入っています</b>。書くのは次の2つだけです。</p>
+    <div class="tip">・お休みされるお子さまのお名前（ごきょうだいでお休みの場合は、お二人とも）<br>・お休みの理由とお子さまのご様子（体調不良のときは、今のご様子も）</div>
+    <img class="shot" src="img/03-form.png" alt="上に手順と緑の『LINEに戻る』ボタン、下にお名前と理由を書くフォームがある画面">
+    <p>書けたら、フォームのいちばん下の紫色の <b>「送信」</b> を押します。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s5">
+    <h2 id="s5"><span class="no" aria-hidden="true">5</span>「回答を記録しました」と出たら、緑の「LINEに戻る」を押す</h2>
+    <p>画面の上にある <span class="btnlike btn-g">LINEに戻る</span> を押すと、トークに「欠席フォームを送信しました。」と自動で送られ、LINEに戻ります。</p>
+    <div class="tip o">このボタンを押さないと、alikids に連絡が届いたことが伝わりにくくなります。送信のあと、忘れずに押してください。</div>
+  </section>
+
+  <section class="done" aria-labelledby="ok">
+    <h2 id="ok">これで連絡は完了です</h2>
+    <p>トークに「欠席フォームを送信しました。」と出ていれば大丈夫です。内容は alikids の職員が確認します。</p>
+  </section>
+
+  <section class="qa" aria-label="よくある質問">
+    <details><summary>選んだ日を変えたい（送信の前）</summary><p>フォームの上の「日付を選び直す」を押すと、カレンダーに戻れます。書いた理由は消えるので、選び直してから書いてください。</p></details>
+    <details><summary>送信したあとに間違いに気づいた</summary><p>もう一度送らずに、alikids のトークで、訂正したいことをメッセージで送ってください。</p></details>
+    <details><summary>フォームが出てこない</summary><p>少し待ってから、画面の下の「フォームを開く」を押してください。送信したら、元の画面に戻って「LINEに戻る」を押します。</p></details>
+    <details><summary>別の日の欠席を続けて連絡したい</summary><p>画面のいちばん下の「別の欠席連絡を始める」を押すと、新しく始められます。同じ連絡を二重に送らないよう注意してください。</p></details>
+  </section>
+  <p class="small">画面の写真は説明用の見本です。日付やお名前は、実際の連絡に合わせて選んでください。</p>
+</div>
+</html>
