@@ -23,7 +23,7 @@
         if (prior === 'sent') { phase='sent'; show('この連絡のLINE通知は送信済みです。',true); return; }
         if (prior === 'pending') { phase='uncertain'; show('LINE通知の結果を確認できません。重複を避けるため再送せず、alikidsのトークをご確認ください。',false); return; }
         phase = 'ready';
-        show('フォーム送信後に押すと、LINE側の送信ボタンを押す必要はありません。', true);
+        show('押すと、alikidsに「欠席フォームを送信しました。」と自動でお知らせして、LINEに戻ります。', true);
       } catch (_) {
         phase = 'unavailable';
         show('LINEの接続を確認できませんでした。フォームの回答はGoogleフォームの送信結果でご確認ください。', false);
