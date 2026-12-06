@@ -62,7 +62,10 @@
     $('calendar-title').textContent=inAlt?'振替を希望する日を選んでください（いくつでも）':'お休みの日を選んでください';
     $('selection').textContent=set.size?[...set].sort().join('、'):'まだ選択されていません。';
     $('count').textContent=(inAlt?'振替希望日：':'')+set.size+'日を選択';
-    $('next').hidden=inAlt;$('next').disabled=!selected.size;$('next').textContent=altReady&&$('alt-actions')?'次へ（振替希望日を選ぶ）':'この日程で理由を入力';
+    const flow=altReady&&$('alt-actions');
+    $('next').hidden=inAlt;$('next').disabled=!selected.size;$('next').textContent=flow?'振替を希望する → 振替の日を選ぶ':'この日程で理由を入力';
+    // 振替を希望しない人が迷わないよう、お休みの日を選んだ画面に「希望しない」で進むボタンも並べる
+    if($('next-none')){$('next-none').hidden=!flow||inAlt;$('next-none').disabled=!selected.size;}
     if($('alt-actions')){$('alt-actions').hidden=!inAlt;$('alt-next').disabled=!altSet.size;}
   }
   for(const [id,delta]of [['prev',-1],['next-month',1]])$(id).addEventListener('click',()=>{
@@ -77,6 +80,11 @@
     // 古い画面（ボタンが無い版）が残っている間は振替の画面へ進まず、そのままフォームへ（行き止まり防止）
     if(altReady&&$('alt-actions')){step='alt';render();root.scrollTo(0,0);$('calendar-title').focus?.();return;}
     openForm('');
+  });
+  if($('next-none'))$('next-none').addEventListener('click',()=>{
+    if(blocked())return;
+    try{formLink(cfg,[...selected]);}catch(error){$('calendar-error').textContent=error.message;return;}
+    altSet.clear();openForm('none');
   });
   if($('alt-actions')){
     $('alt-next').addEventListener('click',()=>{if(!blocked())openForm([...altSet]);});
