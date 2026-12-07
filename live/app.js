@@ -23,21 +23,23 @@
         if (prior === 'sent') { phase='sent'; show('この連絡のLINE通知は送信済みです。',true); return; }
         if (prior === 'pending') { phase='uncertain'; show('LINE通知の結果を確認できません。重複を避けるため再送せず、alikidsのトークをご確認ください。',false); return; }
         phase = 'ready';
-        show('押すと、alikidsに「欠席フォームを送信しました。」と自動でお知らせして、LINEに戻ります。', true);
+        show('フォームのいちばん下の「送信」を押すと、alikidsに自動でお知らせが届きます。', true);
       } catch (_) {
         phase = 'unavailable';
         show('LINEの接続を確認できませんでした。フォームの回答はGoogleフォームの送信結果でご確認ください。', false);
       }
     }
-    async function send() {
-      if (phase === 'sent') { close(); return; }
+    // stay:true はフォーム送信を検知した自動通知。画面を閉じず「回答を記録しました」を見せたままにする。
+    async function send(opts) {
+      const stay = !!(opts && opts.stay);
+      if (phase === 'sent') { if (!stay) close(); return; }
       if (phase !== 'ready' && phase !== 'failed') return;
       phase = 'sending';
       show('LINEへ通知を送っています…', false, '送信中…');
       try {
         // 通知済み・処理中を再読込後も保持する。保存不能時は送信しない。
         if (receiptStore) receiptStore.set('pending');
-        // フォーム完了を推測しない。本人が押した時だけ、固定文を1回送る。
+        // 固定文を1回だけ送る（フォーム送信の検知時、または本人の確認後）。
         await sdk.sendMessages([{type:'text', text:NOTICE}]);
       } catch (_) {
         if (receiptStore) {
@@ -51,6 +53,7 @@
       }
       phase = 'sent';
       try { if(receiptStore) receiptStore.set('sent'); } catch (_) { /* pendingを残し、再送を防ぐ */ }
+      if (stay) { show('alikidsにお知らせしました。緑の「LINEに戻る」で閉じてください。', true, 'LINEに戻る'); return; }
       show('LINEへ通知を送信しました。', true, 'LINEに戻る');
       close();
     }
@@ -58,7 +61,7 @@
       try { sdk.closeWindow(); }
       catch (_) { show('LINEへ通知を送信しました。画面上部の閉じるボタンでトークへ戻ってください。', true); }
     }
-    return {init, send, getPhase: () => phase};
+    return {init, send, close, getPhase: () => phase};
   }
   if (typeof module !== 'undefined' && module.exports) module.exports={createNotifier, NOTICE};
   if (root) root.AbsenceNotifier={createNotifier,NOTICE};

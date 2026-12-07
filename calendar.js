@@ -107,23 +107,33 @@
       const top=()=>{if(!touched)root.scrollTo(0,0);};
       $('form').addEventListener('load',()=>{top();[300,800,1500,2500].forEach(ms=>root.setTimeout(top,ms));},{once:true});
       notifier=root.AbsenceNotifier.createNotifier(root.liff,state=>{
-        $('notify').disabled=!state.enabled;$('notify').textContent=state.label;$('status').textContent=state.message;
+        // 緑の「LINEに戻る」は常に押せる（閉じるだけ）。通知の送信中だけ押せない。
+        $('notify').disabled=state.phase==='sending';$('notify').textContent=state.label;$('status').textContent=state.message;
+        // LINEとの接続確認より先にフォームが送信された場合も、準備ができ次第お知らせする。
+        if(state.phase==='ready'&&formSent)root.setTimeout(()=>void notifier?.send({stay:true}),0);
       },cfg.liffId,{get:()=>receipt.state,set:state=>{receipt.state=state;save();}});
       void notifier.init();
     }catch(error){$('calendar-error').textContent=error.message;}
   }
-  // フォームの送信を推定する：埋込みフォームは1回目の読込みが入力画面、送信すると「回答を記録しました」の画面へ移り2回目の読込みになる。
-  // 外側からはフォームの中身を読めないため、あくまで目安。送信前に「LINEに戻る」を押した人だけに確認を出す（通知だけ届いてフォームが無い事故の防止）。
-  let formLoads=0,formSent=false;
+  // フォームの「送信」＝alikidsへのお知らせ。緑の「LINEに戻る」は閉じるだけ（開いただけの人が押しても通知しない）。
+  // 送信の検知：埋込みフォームは1回目の読込みが入力画面、送信すると「回答を記録しました」の画面へ移り2回目の読込みになる。
+  let formLoads=0,formSent=false,externalOpened=false;
   $('form').addEventListener('load',()=>{
     if(!$('form').getAttribute('src'))return;
     formLoads++;
-    if(formLoads>=2&&!formSent){formSent=true;if(notifier?.getPhase()==='ready')$('status').textContent='フォームの送信を確認しました。緑の「LINEに戻る」を押してください。';}
+    if(formLoads>=2&&!formSent){formSent=true;if(notifier?.getPhase()==='ready')void notifier.send({stay:true});}
   });
+  $('direct-form').addEventListener('click',()=>{externalOpened=true;});
   $('notify').addEventListener('click',()=>{
     const phase=notifier?.getPhase();
-    if(!formSent&&(phase==='ready'||phase==='failed')&&!root.confirm('フォームのいちばん下の「送信」は押しましたか？\n\nまだの場合は「キャンセル」を押して、先にフォームを送信してください。送信すると「回答を記録しました」と表示されます。'))return;
-    void notifier?.send();
+    if(phase==='failed'){void notifier.send();return;}
+    if(phase==='ready'&&formSent){void notifier.send();return;}
+    if(phase==='ready'&&externalOpened){
+      if(root.confirm('別の画面でフォームの「送信」を押しましたか？\n\n押した場合は「OK」で、alikidsにお知らせして戻ります。'))void notifier.send();
+      return;
+    }
+    if(phase==='ready'&&!root.confirm('フォームはまだ送信されていません。\nこのまま戻ると、欠席連絡はalikidsに届きません。\n\n戻りますか？'))return;
+    notifier?.close();
   });
   $('edit-days').addEventListener('click',()=>{
     if(receipt.state){$('status').textContent='通知の送信後は日付を変更できません。訂正はalikidsへご連絡ください。';return;}
