@@ -94,6 +94,7 @@
   function openForm(altValue){
     try{
       const url=formLink(cfg,[...selected],altReady?altValue:'');receipt.days=[...selected].sort();receipt.alt=altValue==='none'?'none':[...altSet].sort();save();
+      formLoads=0;formSent=false;
       $('form').src=url;$('direct-form').href=url.replace('embedded=true&','');
       $('calendar-panel').hidden=true;$('form-panel').hidden=false;$('notification-panel').hidden=false;
       const altText=!altReady?'':altValue==='none'?'（振替は希望しない）':altSet.size?'（振替希望日：'+[...altSet].sort().join('、')+'）':'';
@@ -111,7 +112,19 @@
       void notifier.init();
     }catch(error){$('calendar-error').textContent=error.message;}
   }
-  $('notify').addEventListener('click',()=>{void notifier?.send();});
+  // フォームの送信を推定する：埋込みフォームは1回目の読込みが入力画面、送信すると「回答を記録しました」の画面へ移り2回目の読込みになる。
+  // 外側からはフォームの中身を読めないため、あくまで目安。送信前に「LINEに戻る」を押した人だけに確認を出す（通知だけ届いてフォームが無い事故の防止）。
+  let formLoads=0,formSent=false;
+  $('form').addEventListener('load',()=>{
+    if(!$('form').getAttribute('src'))return;
+    formLoads++;
+    if(formLoads>=2&&!formSent){formSent=true;if(notifier?.getPhase()==='ready')$('status').textContent='フォームの送信を確認しました。緑の「LINEに戻る」を押してください。';}
+  });
+  $('notify').addEventListener('click',()=>{
+    const phase=notifier?.getPhase();
+    if(!formSent&&(phase==='ready'||phase==='failed')&&!root.confirm('フォームのいちばん下の「送信」は押しましたか？\n\nまだの場合は「キャンセル」を押して、先にフォームを送信してください。送信すると「回答を記録しました」と表示されます。'))return;
+    void notifier?.send();
+  });
   $('edit-days').addEventListener('click',()=>{
     if(receipt.state){$('status').textContent='通知の送信後は日付を変更できません。訂正はalikidsへご連絡ください。';return;}
     if(!root.confirm('入力中の理由などは消えます。フォーム未送信の場合だけ日付選択に戻ってください。戻りますか？'))return;
